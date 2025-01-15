@@ -17,6 +17,9 @@
    https://github.com/lorol/arduino-esp32fs-plugin/releases */
 #define FORMAT_LITTLEFS_IF_FAILED true
 
+static QueueHandle_t sqlQueue;
+static TaskHandle_t sqlTaskHandle;
+
 const char *data = "Callback function called";
 static int callback(void *data, int argc, char **argv, char **azColName)
 {
@@ -234,4 +237,32 @@ uint8_t exec_database(uint8_t handle, const char *qstring)
         return rc;
     }*/
     return rc;
+}
+
+void sqlTask(void *pvParameters)
+{
+    while (1)
+    {
+        // キューを受信
+        SqlData data;
+        if (xQueueReceive(sqlQueue, &data, 0) == pdTRUE)
+        {
+            Serial.printf("[sqlTask]sql = %s\n", data.sql);
+            // 画面の色を変える
+        }
+        delay(1000);
+    }
+}
+
+void init_databasetask(void)
+{
+    xTaskCreateUniversal(
+        sqlTask,        // タスク関数
+        "sqlTask",      // タスク名(あまり意味はない)
+        8192,           // スタックサイズ
+        NULL,           // 引数
+        3,              // 優先度(大きい方が高い)
+        &sqlTaskHandle, // タスクハンドル
+        APP_CPU_NUM     // 実行するCPU(PRO_CPU_NUM or APP_CPU_NUM)
+    );
 }

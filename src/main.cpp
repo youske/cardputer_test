@@ -20,7 +20,27 @@ WiFiMulti wifiMulti;
 #include "device/device.h"
 #include "ui/ui.h"
 
-#define JST (3600 * 9)                                                     // グリニッジ標準時と日本標準時の差
+// キューの大きさ
+#define QUEUE1_LENGTH 8
+#define QUEUE2_LENGTH 1
+
+// キュー
+QueueHandle_t xSqlQueue;
+QueueHandle_t xButtonQueue;
+QueueHandle_t xHttpRequestQueue;
+
+// タスク管理
+TaskHandle_t task1Handle;
+TaskHandle_t task2Handle;
+
+// 受け渡しデータ
+
+struct HttpRequestData
+{
+  const char url[256];
+};
+
+#define JST (3600 * 9)                                                   // グリニッジ標準時と日本標準時の差
 const char *week[7] = {"Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"}; // 曜日を定義
 struct tm timeinfo;
 
@@ -78,26 +98,21 @@ void setup()
   USBSerial.println("monitoring on");
 
   fsutils_setup();
-#if 0
-  if (!LittleFS.begin(FORMAT_LITTLEFS_IF_FAILED, "/littlefs"))
-  {
-    USBSerial.println("Failed to mount file system");
-    return;
-  }
-#endif
 
-  //WiFi.begin(ssid, password);
-  //while (WiFi.status() != WL_CONNECTED)
+  // WiFi.begin(ssid, password);
+  // while (WiFi.status() != WL_CONNECTED)
   //{
-  //  delay(500);
-  //  USBSerial.print('.');
-  //}
-  wifiMulti.addAP("ASRock", "y24ccdmf"); // モバイルWi-Fiルータ1
-  //wifiMulti.addAP("SSID-2", "PASSWORD-2"); // モバイルWi-Fiルータ2
+  //   delay(500);
+  //   USBSerial.print('.');
+  // }
+  wifiMulti.addAP("Guest_wln", "PMC-1995");
+  wifiMulti.addAP("ASRock", "y24ccdmf");
+  // wifiMulti.addAP("SSID-2", "PASSWORD-2");
   USBSerial.println("### CONNECTING TO WIFI");
-  if(wifiMulti.run() != WL_CONNECTED) {
+  if (wifiMulti.run() != WL_CONNECTED)
+  {
     Serial.println("### WIFI CONNECT ERROR");
-    //esp_deep_sleep_start();
+    // esp_deep_sleep_start();
     delay(500);
   }
 
@@ -123,8 +138,9 @@ void setup()
   //ui_init();
 #endif
 
-  ticker_offtimer.start();
-  ticker_datetime.start();
+  // ticker_offtimer.start();
+  // ticker_datetime.start();
+  init_device();
 }
 
 void loop()
@@ -132,10 +148,64 @@ void loop()
   //
   M5.update();
 
-  ticker_offtimer.update();
-  ticker_datetime.update();
-  //  fsutils_loop();
-  //  update_device();
-  //  ui_update();
+  // ticker_offtimer.update();
+  // ticker_datetime.update();
+  //   fsutils_loop();
+  //   update_device();
+  //   ui_update();
+  if (M5.BtnA.wasPressed())
+  {
+    // ButtonData data;
+    int ret = pushButtonQueue();
+    // int ret = xQueueSend(buttonQueue, &data, 0);
+    if (ret)
+    {
+      USBSerial.println("push buttonQueue");
+      // M5.Lcd.println("Button A was pressed");
+    }
+    else
+    {
+      USBSerial.println("Error: queuemax langth");
+    }
+  }
+
   delay(1);
 }
+
+#if 0
+void httpremote_task()
+{
+  // Core0の優先度3でタスク2起動
+  xTaskCreateUniversal(
+      task2,        // タスク関数
+      "task2",      // タスク名(あまり意味はない)
+      8192,         // スタックサイズ
+      NULL,         // 引数
+      3,            // 優先度(大きい方が高い)
+      &task2Handle, // タスクハンドル
+      PRO_CPU_NUM   // 実行するCPU(PRO_CPU_NUM or APP_CPU_NUM)
+  );
+}
+
+#endif
+
+#if 0
+void displayTask(void *pvParameters)
+{
+  while (1)
+  {
+    // キューを受信
+    Queue1Data data1;
+    if (xQueueReceive(xQueue1, &data1, 0) == pdTRUE)
+    {
+      Serial.printf("[task1]type = %d, value = %d\n", data1.type, data1.value);
+      // 画面の色を変える
+      M5.Lcd.fillScreen((data1.value << 2) & 0xffff);
+      // 秒間1件程度しか処理しないためのWait
+      delay(1000);
+    }
+    // Wait(1ミリ秒以上を推奨)
+    delay(10);
+  }
+}
+#endif
