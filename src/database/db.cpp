@@ -3,6 +3,8 @@
     from the LITTLEFS file system
 */
 #include <Arduino.h>
+#include <M5Unified.h>
+
 #include <stdio.h>
 #include <stdlib.h>
 #include <sqlite3.h>
@@ -24,12 +26,12 @@ const char *data = "Callback function called";
 static int callback(void *data, int argc, char **argv, char **azColName)
 {
     int i;
-    Serial.printf("%s: ", (const char *)data);
+    M5.Log.printf("%s: ", (const char *)data);
     for (i = 0; i < argc; i++)
     {
-        Serial.printf("%s = %s\n", azColName[i], argv[i] ? argv[i] : "NULL");
+        M5.Log.printf("%s = %s\n", azColName[i], argv[i] ? argv[i] : "NULL");
     }
-    Serial.printf("\n");
+    M5.Log.printf("\n");
     return 0;
 }
 
@@ -51,20 +53,19 @@ int db_open(const char *filename, sqlite3 **db)
 char *zErrMsg = 0;
 int db_exec(sqlite3 *db, const char *sql)
 {
-    Serial.println(sql);
+    M5.Log.println(sql);
     long start = micros();
     int rc = sqlite3_exec(db, sql, callback, (void *)data, &zErrMsg);
     if (rc != SQLITE_OK)
     {
-        Serial.printf("SQL error: %s\n", zErrMsg);
+        M5.Log.printf("SQL error: %s\n", zErrMsg);
         sqlite3_free(zErrMsg);
     }
     else
     {
-        Serial.printf("Operation done successfully\n");
+        M5.Log.printf("Operation done successfully\n");
     }
-    Serial.print(F("Time taken:"));
-    Serial.println(micros() - start);
+    // M5.Log.printf(F("Time taken: %d\n"), micros() - start);
     return rc;
 }
 
@@ -172,19 +173,11 @@ void database_setup()
     sqlite3_close(db2);
 }
 
-void database_update()
-{
-}
-
 static sqlite3 *db1;
 static sqlite3 *db2;
 static sqlite3 *db3;
 static sqlite3 *db4;
 static sqlite3 **dbhandle[4] = {&db1, &db2, &db3, &db4};
-
-void init_database(void)
-{
-}
 
 uint8_t open_database(const char *dbpath)
 {
@@ -239,29 +232,46 @@ uint8_t exec_database(uint8_t handle, const char *qstring)
     return rc;
 }
 
+void query_request(const char *sql)
+{
+    SqlData data;
+    sprintf_P(data.sql, PSTR("%s\n"), sql);
+    // sprintf_P(buf, PSTR("Uptime: %d sec"), data.value);
+    // data.sql =
+    M5.Log.printf("SQL Statement: %s\n", data.sql);
+    int ret = xQueueSend(sqlQueue, &data, 0);
+    // return ret;
+}
+
 void sqlTask(void *pvParameters)
 {
     while (1)
     {
         // キューを受信
         SqlData data;
-        if (xQueueReceive(sqlQueue, &data, 0) == pdTRUE)
-        {
-            Serial.printf("[sqlTask]sql = %s\n", data.sql);
-            // 画面の色を変える
-        }
-        delay(1000);
+        xQueueReceive(sqlQueue, &data, portMAX_DELAY);
+        M5.Log.printf("[sqlTask]sql = %s\n", data.sql);
+        int rc = db_exec(db1, data.sql);
+
+        delay(5);
     }
 }
 
-void init_databasetask(void)
+void init_database(void)
 {
+
+    sqlite3_initialize();
+
+    if (db_open("/littlefs/test1.db", &db1))
+        return;
+
+    sqlQueue = xQueueCreate(16, sizeof(SqlData));
     xTaskCreateUniversal(
         sqlTask,        // タスク関数
         "sqlTask",      // タスク名(あまり意味はない)
         8192,           // スタックサイズ
         NULL,           // 引数
-        3,              // 優先度(大きい方が高い)
+        5,              // 優先度(大きい方が高い)
         &sqlTaskHandle, // タスクハンドル
         APP_CPU_NUM     // 実行するCPU(PRO_CPU_NUM or APP_CPU_NUM)
     );

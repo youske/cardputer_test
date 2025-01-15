@@ -18,6 +18,8 @@ WiFiMulti wifiMulti;
 
 #include "device/fsutils.h"
 #include "device/device.h"
+#include "database/db.h"
+
 #include "ui/ui.h"
 
 // キューの大きさ
@@ -58,7 +60,7 @@ void printLocalTime()
     return;
   }
   // M5.Lcd.printf("%04d\/%02d\/%02d(%s)\n", timeinfo.tm_year + 1900, timeinfo.tm_mon + 1, timeinfo.tm_mday, week[timeinfo.tm_wday]);
-  USBSerial.printf("%02d:%02d:%02d\n", timeinfo.tm_hour, timeinfo.tm_min, timeinfo.tm_sec);
+  M5.Log.printf("%02d:%02d:%02d\n", timeinfo.tm_hour, timeinfo.tm_min, timeinfo.tm_sec);
 }
 
 static int t_offtimer = 30000;
@@ -94,8 +96,6 @@ void setup()
   auto cfg = M5.config();
   cfg.serial_baudrate = 115200;
   M5.begin(cfg);
-  USBSerial.begin(cfg.serial_baudrate);
-  USBSerial.println("monitoring on");
 
   fsutils_setup();
 
@@ -103,15 +103,15 @@ void setup()
   // while (WiFi.status() != WL_CONNECTED)
   //{
   //   delay(500);
-  //   USBSerial.print('.');
+  //   M5.Log.print('.');
   // }
   wifiMulti.addAP("Guest_wln", "PMC-1995");
   wifiMulti.addAP("ASRock", "y24ccdmf");
   // wifiMulti.addAP("SSID-2", "PASSWORD-2");
-  USBSerial.println("### CONNECTING TO WIFI");
+  M5.Log.println("### CONNECTING TO WIFI");
   if (wifiMulti.run() != WL_CONNECTED)
   {
-    Serial.println("### WIFI CONNECT ERROR");
+    M5.Log.println("### WIFI CONNECT ERROR");
     // esp_deep_sleep_start();
     delay(500);
   }
@@ -122,13 +122,9 @@ void setup()
     delay(1000);
   }
 
-  USBSerial.println("\nWiFi connected.\n");
-  USBSerial.print("Local IP: ");
-  USBSerial.println(WiFi.localIP());
-
-  USBSerial.print("Global IP: ");
-  USBSerial.println(getGlobalIP());
-
+  M5.Log.println("\nWiFi connected.\n");
+  M5.Log.printf("Local IP: %s\n", WiFi.localIP());
+  M5.Log.printf("Global IP: %s\n", String(getGlobalIP()));
   printLocalTime();
 
   // randomSeed(analogRead(A0));
@@ -141,6 +137,7 @@ void setup()
   // ticker_offtimer.start();
   // ticker_datetime.start();
   init_device();
+  init_database();
 }
 
 void loop()
@@ -160,13 +157,29 @@ void loop()
     // int ret = xQueueSend(buttonQueue, &data, 0);
     if (ret)
     {
-      USBSerial.println("push buttonQueue");
+      M5.Log.println("push buttonQueue");
       // M5.Lcd.println("Button A was pressed");
     }
     else
     {
-      USBSerial.println("Error: queuemax langth");
+      M5.Log.println("Error: queuemax langth");
     }
+  }
+  else if (M5.BtnB.wasPressed())
+  {
+    // query_request("CREATE TABLE user (id INTEGER, content);");
+    // query_request("CREATE TABLE item (id INTEGER, content);");
+    // query_request("CREATE TABLE xlog (id INTEGER PRIMARY KEY AUTOINCREMENT, content TEXT);");
+    query_request("select count(*) from xlog;");
+  }
+  else if (M5.BtnC.wasPressed())
+  {
+    String test = String(rand() % 100);
+    char buf[256];
+    sprintf(buf, "INSERT INTO xlog (content) values ('data: %d');", rand() % 100);
+    query_request(buf);
+    // query_request("insert into log select * from user_table limit 10;");
+    // rc = db_exec(db1, "CREATE TABLE test1 (id INTEGER, content);");
   }
 
   delay(1);

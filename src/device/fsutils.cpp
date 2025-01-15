@@ -1,4 +1,5 @@
 #include <Arduino.h>
+#include <M5Unified.h>
 
 #include "FS.h"
 #include <LittleFS.h>
@@ -16,17 +17,17 @@
 
 void listDir(fs::FS &fs, const char *dirname, uint8_t levels)
 {
-    Serial.printf("Listing directory: %s\r\n", dirname);
+    M5.Log.printf("Listing directory: %s\r\n", dirname);
 
     File root = fs.open(dirname);
     if (!root)
     {
-        Serial.println("- failed to open directory");
+        M5.Log.println("- failed to open directory");
         return;
     }
     if (!root.isDirectory())
     {
-        Serial.println(" - not a directory");
+        M5.Log.println(" - not a directory");
         return;
     }
 
@@ -35,8 +36,8 @@ void listDir(fs::FS &fs, const char *dirname, uint8_t levels)
     {
         if (file.isDirectory())
         {
-            Serial.print("  DIR : ");
-            Serial.println(file.name());
+            M5.Log.print("  DIR : ");
+            M5.Log.println(file.name());
             if (levels)
             {
                 listDir(fs, file.path(), levels - 1);
@@ -58,30 +59,30 @@ void createDir(fs::FS &fs, const char *path)
     Serial.printf("Creating Dir: %s\n", path);
     if (fs.mkdir(path))
     {
-        Serial.println("Dir created");
+        M5.Log.println("Dir created");
     }
     else
     {
-        Serial.println("mkdir failed");
+        M5.Log.println("mkdir failed");
     }
 }
 
 void removeDir(fs::FS &fs, const char *path)
 {
-    Serial.printf("Removing Dir: %s\n", path);
+    M5.Log.printf("Removing Dir: %s\n", path);
     if (fs.rmdir(path))
     {
-        Serial.println("Dir removed");
+        M5.Log.println("Dir removed");
     }
     else
     {
-        Serial.println("rmdir failed");
+        M5.Log.println("rmdir failed");
     }
 }
 
 void readFile(fs::FS &fs, const char *path)
 {
-    Serial.printf("Reading file: %s\r\n", path);
+    M5.Log.printf("Reading file: %s\r\n", path);
 
     File file = fs.open(path);
     if (!file || file.isDirectory())
@@ -100,21 +101,21 @@ void readFile(fs::FS &fs, const char *path)
 
 void writeFile(fs::FS &fs, const char *path, const char *message)
 {
-    Serial.printf("Writing file: %s\r\n", path);
+    M5.Log.printf("Writing file: %s\r\n", path);
 
     File file = fs.open(path, FILE_WRITE);
     if (!file)
     {
-        Serial.println("- failed to open file for writing");
+        M5.Log.println("- failed to open file for writing");
         return;
     }
     if (file.print(message))
     {
-        Serial.println("- file written");
+        M5.Log.println("- file written");
     }
     else
     {
-        Serial.println("- write failed");
+        M5.Log.println("- write failed");
     }
     file.close();
 }

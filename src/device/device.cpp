@@ -1,5 +1,6 @@
 #include <Arduino.h>
 #include <M5Unified.h>
+
 #include "device/device.h"
 
 static QueueHandle_t buttonQueue;
@@ -23,7 +24,7 @@ void buttonTask(void *pvParameters)
         if (xQueueReceive(buttonQueue, &data, 0) == pdTRUE)
         {
             char buf[128];
-            USBSerial.printf("test put : %d\n", data.value);
+            M5.Log.printf("test put : %d\n", data.value);
             M5.Display.startWrite();
             M5.Display.clear();
             M5.Display.drawCircle(data.x, data.y, 10, WHITE);

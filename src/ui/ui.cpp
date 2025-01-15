@@ -221,7 +221,7 @@ void my_touchpad_read(lv_indev_t *drv, lv_indev_data_t *data)
         lv_tabview_set_active(tabview, btnCount % (lv_tabview_get_tab_count(tabview)), LV_ANIM_ON);
 
         btnCount += 1;
-        USBSerial.println(btnCount);
+        M5.Log.printf("%d\n", btnCount);
     }
 }
 
