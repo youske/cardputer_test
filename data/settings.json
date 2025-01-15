@@ -1,0 +1,24 @@
+{
+    "wifiap": [
+        {
+            "ssid": "Guest_wln",
+            "passwprd": "PMC-1995"
+        },
+        {
+            "ssid": "test2",
+            "passwprd": "testp2"
+        },
+        {
+            "ssid": "test3",
+            "passwprd": "testp3"
+        },
+        {
+            "ssid": "ASRock",
+            "passwprd": "y24ccdmf"
+        }
+    ],
+    "ntp": [
+        "ntp.nict.jp",
+        "ntp.jst.mfeed.ad.jp"
+    ]
+}
