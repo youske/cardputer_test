@@ -43,11 +43,11 @@ void buttonTask(void *pvParameters)
 
 void init_device(void)
 {
-    buttonQueue = xQueueCreate(8, sizeof(ButtonData));
+    buttonQueue = xQueueCreate(4, sizeof(ButtonData));
     xTaskCreateUniversal(
         buttonTask,        // タスク関数
         "buttonTask",      // タスク名(あまり意味はない)
-        4096,              // スタックサイズ
+        2048,              // スタックサイズ
         NULL,              // 引数
         3,                 // 優先度(大きい方が高い)
         &buttonTaskHandle, // タスクハンドル

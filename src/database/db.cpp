@@ -22,6 +22,8 @@
 static QueueHandle_t sqlQueue;
 static TaskHandle_t sqlTaskHandle;
 
+static SqlData g_data;
+
 const char *data = "Callback function called";
 static int callback(void *data, int argc, char **argv, char **azColName)
 {
@@ -234,42 +236,40 @@ uint8_t exec_database(uint8_t handle, const char *qstring)
 
 void query_request(const char *sql)
 {
-    SqlData data;
-    sprintf_P(data.sql, PSTR("%s\n"), sql);
+    // SqlData data;
+    sprintf_P(g_data.sql, PSTR("%s"), sql);
     // sprintf_P(buf, PSTR("Uptime: %d sec"), data.value);
     // data.sql =
-    M5.Log.printf("SQL Statement: %s\n", data.sql);
-    int ret = xQueueSend(sqlQueue, &data, 0);
+    M5.Log.printf("SQL Statement: %s\n", g_data.sql);
+    int ret = xQueueSend(sqlQueue, &g_data, 0);
     // return ret;
 }
 
 void sqlTask(void *pvParameters)
 {
+
+    if (db_open("/littlefs/test1.db", &db1))
+        return;
+
     while (1)
     {
-        // キューを受信
-        SqlData data;
         xQueueReceive(sqlQueue, &data, portMAX_DELAY);
-        M5.Log.printf("[sqlTask]sql = %s\n", data.sql);
-        int rc = db_exec(db1, data.sql);
+        M5.Log.printf("[sqlTask]sql = %s\n", g_data.sql);
+        int rc = db_exec(db1, g_data.sql);
 
-        delay(5);
+        delay(1);
     }
 }
 
 void init_database(void)
 {
-
     sqlite3_initialize();
 
-    if (db_open("/littlefs/test1.db", &db1))
-        return;
-
-    sqlQueue = xQueueCreate(16, sizeof(SqlData));
+    sqlQueue = xQueueCreate(2, sizeof(SqlData));
     xTaskCreateUniversal(
         sqlTask,        // タスク関数
         "sqlTask",      // タスク名(あまり意味はない)
-        8192,           // スタックサイズ
+        16484,          // スタックサイズ
         NULL,           // 引数
         5,              // 優先度(大きい方が高い)
         &sqlTaskHandle, // タスクハンドル

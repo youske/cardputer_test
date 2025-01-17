@@ -19,6 +19,7 @@ WiFiMulti wifiMulti;
 #include "device/fsutils.h"
 #include "device/device.h"
 #include "database/db.h"
+#include "remote/chatwork.h"
 
 #include "ui/ui.h"
 
@@ -29,7 +30,6 @@ WiFiMulti wifiMulti;
 // キュー
 QueueHandle_t xSqlQueue;
 QueueHandle_t xButtonQueue;
-QueueHandle_t xHttpRequestQueue;
 
 // タスク管理
 TaskHandle_t task1Handle;
@@ -108,13 +108,13 @@ void setup()
   wifiMulti.addAP("Guest_wln", "PMC-1995");
   wifiMulti.addAP("ASRock", "y24ccdmf");
   // wifiMulti.addAP("SSID-2", "PASSWORD-2");
-  M5.Log.println("### CONNECTING TO WIFI");
+  M5.Log.println("### Start CONNECTING TO WIFI");
   if (wifiMulti.run() != WL_CONNECTED)
   {
-    M5.Log.println("### WIFI CONNECT ERROR");
-    // esp_deep_sleep_start();
+    M5.Log.println("### WIFI CONNECT Retry");
     delay(500);
   }
+  M5.Log.println("### Success CONNECTING TO WIFI");
 
   configTime(JST, 0, "ntp.nict.jp", "ntp.jst.mfeed.ad.jp");
   while (!getLocalTime(&timeinfo))
@@ -138,6 +138,7 @@ void setup()
   // ticker_datetime.start();
   init_device();
   init_database();
+  init_chatwork();
 }
 
 void loop()
@@ -170,7 +171,11 @@ void loop()
     // query_request("CREATE TABLE user (id INTEGER, content);");
     // query_request("CREATE TABLE item (id INTEGER, content);");
     // query_request("CREATE TABLE xlog (id INTEGER PRIMARY KEY AUTOINCREMENT, content TEXT);");
+    // query_request("select count(*) from xlog;");
     query_request("select count(*) from xlog;");
+
+    M5.Log.println("chatwork msg reqeust");
+    sendrequest("たけやきTest messageしょう", 12664276);
   }
   else if (M5.BtnC.wasPressed())
   {

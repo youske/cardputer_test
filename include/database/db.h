@@ -2,7 +2,7 @@
 
 struct SqlData
 {
-    char sql[256];
+    char sql[1024];
 };
 
 void query_request(const char *sql);
