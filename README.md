@@ -3,8 +3,10 @@ CARDPuter Basic testproject
 
 # 概要
 Cardputer v1 の機能確認を兼ねたテストプログラム
+機能が利用できるかを確認しているもの
 
-対応
+
+## 対応
 cardputer
 
 ## 参考 boiler plate
