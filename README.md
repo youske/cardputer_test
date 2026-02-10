@@ -1,14 +1,11 @@
-M5Core Basic testproject
-=====================
+CARDPuter Basic testproject
+=============================
 
 # 概要
-機能確認を兼ねたテストプログラム
+Cardputer v1 の機能確認を兼ねたテストプログラム
 
 対応
-Core Basic (4MB版)
-Core Basic2 (v2 16MB版)
-Fire
-
+cardputer
 
 ## 参考 boiler plate
 LVGLを利用するにあたって参考にした初期設定
